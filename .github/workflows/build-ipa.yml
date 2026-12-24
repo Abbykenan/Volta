@@ -10,27 +10,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate Xcode project with xtool
+      - name: Build Volta for iOS
         run: |
-          brew install xtool-org/tap/xtool
-          xtool dev generate
-
-      - name: Build unsigned IPA
-        run: |
-          xcodebuild -project *.xcodeproj \
+          xcodebuild build \
             -scheme Volta \
+            -destination 'generic/platform=iOS' \
             -configuration Release \
-            -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES
+            CODE_SIGN_IDENTITY=""
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          find build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" -exec cp -R {} Payload/ \;
+          ls -la Payload/
           zip -r Volta-unsigned.ipa Payload
 
       - name: Upload IPA artifact
