@@ -5,31 +5,32 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build Volta for iOS
+      - name: Build Volta with Xcode
         run: |
-          xcodebuild build \
+          xcodebuild \
             -scheme Volta \
-            -destination 'generic/platform=iOS' \
             -configuration Release \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO \
+            build
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          find build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" -exec cp -R {} Payload/ \;
-          ls -la Payload/
-          zip -r Volta-unsigned.ipa Payload
+          APP_PATH=$(find build -name "Volta.app" -type d | head -n 1)
+          cp -R "$APP_PATH" Payload/
+          zip -r Volta.ipa Payload
 
-      - name: Upload IPA artifact
+      - name: Upload Volta IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Volta-IPA
-          path: Volta-unsigned.ipa
+          name: Volta-unsigned-ipa
+          path: Volta.ipa
